@@ -1,377 +1,277 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Your Chat & Live</title>
-  <script src="https://unpkg.com"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Your Music</title>
+
+  <!-- iPhone ホーム画面アプリ化設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Your Music">
+  <link rel="apple-touch-icon" id="app-icon-ios" href="">
+  <link rel="icon" type="image/png" id="app-icon-fav" href="">
+
+  <!-- 「Your Music」専用アイコン自動生成 -->
+  <script>
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#ec008c');
+      grad.addColorStop(1, '#fc6767');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // 音符（♪）描画
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(205, 295, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(233, 135, 22, 160);
+      ctx.beginPath();
+      ctx.moveTo(233, 135);
+      ctx.lineTo(325, 165);
+      ctx.lineTo(325, 200);
+      ctx.lineTo(233, 170);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = 'bold 44px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Your Music', 256, 430);
+
+      const url = c.toDataURL('image/png');
+      document.getElementById('app-icon-ios').href = url;
+      document.getElementById('app-icon-fav').href = url;
+    })();
+  </script>
+
   <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --accent: #3b82f6;
-      --live: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: var(--bg);
-      color: var(--text);
-      height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #111015;
+      color: #fff;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
     }
     header {
-      background: var(--panel);
-      padding: 12px 16px;
+      padding: 14px 18px;
+      background: #1a1822;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid #2b2738;
+      padding-top: max(14px, env(safe-area-inset-top));
     }
-    .brand { font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
-    .badge { background: var(--accent); font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; }
-    .badge.live { background: var(--live); animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .logo { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { background: linear-gradient(135deg, #ec008c, #fc6767); padding: 4px 8px; border-radius: 7px; font-size: 12px; }
+    .status { font-size: 12px; color: #f48fb1; background: #282336; padding: 5px 10px; border-radius: 20px; }
 
-    .account-bar {
-      background: #162032;
-      padding: 8px 16px;
-      font-size: 0.85rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #334155;
-    }
-    .account-bar input {
-      background: var(--bg);
-      border: 1px solid #475569;
-      color: var(--text);
-      padding: 4px 8px;
-      border-radius: 6px;
-      width: 140px;
-    }
-
-    .live-section {
-      background: #000;
-      position: relative;
+    main {
+      flex: 1;
+      padding: 20px;
+      max-width: 480px;
       width: 100%;
-      max-height: 38vh;
-      aspect-ratio: 16 / 9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    video { width: 100%; height: 100%; object-fit: cover; }
-    .video-placeholder {
-      position: absolute;
-      color: var(--muted);
-      font-size: 0.9rem;
-      text-align: center;
-      padding: 16px;
-    }
-
-    .controls {
-      background: var(--panel);
-      padding: 10px 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      border-bottom: 1px solid #334155;
-    }
-    button {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.btn-live { background: var(--live); }
-    button.btn-sub { background: #334155; }
-    .room-box {
-      display: flex;
-      gap: 4px;
-      flex: 1;
-      min-width: 180px;
-    }
-    .room-box input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid #475569;
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-
-    .chat-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 16px;
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 18px;
     }
-    .msg {
-      background: var(--panel);
-      padding: 8px 12px;
-      border-radius: 12px;
-      max-width: 85%;
-      word-break: break-word;
-      font-size: 0.92rem;
-    }
-    .msg.mine { align-self: flex-end; background: #1d4ed8; }
-    .msg.system { align-self: center; background: transparent; color: var(--muted); font-size: 0.8rem; }
-    .msg-meta { font-size: 0.72rem; color: #cbd5e1; margin-bottom: 2px; display: flex; gap: 6px; }
-    .streamer-tag { background: var(--live); color: #fff; padding: 0 5px; border-radius: 4px; font-size: 0.65rem; }
+    .section-title { font-size: 13px; color: #a39eb5; font-weight: 600; margin-bottom: 8px; }
 
-    .chat-input-bar {
-      background: var(--panel);
-      padding: 10px 12px;
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .sound-card {
+      background: #1a1822;
+      border: 1px solid #2b2738;
+      border-radius: 16px;
+      padding: 18px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sound-card.playing {
+      border-color: #ec008c;
+      background: linear-gradient(135deg, rgba(236,0,140,0.2), rgba(252,103,103,0.15));
+    }
+    .sound-icon { font-size: 30px; margin-bottom: 8px; }
+    .sound-name { font-size: 15px; font-weight: 700; }
+
+    .card {
+      background: #1a1822;
+      border: 1px solid #2b2738;
+      border-radius: 16px;
+      padding: 18px;
       display: flex;
-      gap: 8px;
-      border-top: 1px solid #334155;
+      flex-direction: column;
+      gap: 12px;
     }
-    .chat-input-bar input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid #475569;
-      color: var(--text);
-      padding: 10px 12px;
-      border-radius: 99px;
-      font-size: 0.95rem;
+    .vol-row { display: flex; align-items: center; gap: 12px; }
+    input[type="range"] { flex: 1; accent-color: #ec008c; }
+
+    button {
+      border: none; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 600;
+      cursor: pointer; color: #fff; background: #2b2738;
     }
+    button:active { opacity: 0.75; }
+    .btn-pink { background: linear-gradient(135deg, #ec008c, #fc6767); }
+    audio { width: 100%; margin-top: 6px; border-radius: 10px; }
   </style>
 </head>
 <body>
 
   <header>
-    <div class="brand">
-      Your Chat
-      <span id="statusBadge" class="badge">待機中</span>
-    </div>
-    <div id="viewerCount" style="font-size: 0.8rem; color: var(--muted);">視聴者: 0人</div>
+    <div class="logo"><span class="badge">MUSIC</span><span>Your Music</span></div>
+    <div class="status" id="play-status">停止中</div>
   </header>
 
-  <div class="account-bar">
-    <div>アカウント: <input type="text" id="usernameInput" value="yourmail" /></div>
-    <div id="myPeerIdDisplay" style="font-size: 0.75rem; color: var(--muted);">ID取得中...</div>
-  </div>
-
-  <div class="live-section">
-    <video id="videoPlayer" autoplay playsinline></video>
-    <div id="videoPlaceholder" class="video-placeholder">
-      「カメラ配信」または「画面共有」で配信開始<br>または配信IDを入力して視聴できます
+  <main>
+    <!-- 自動生成リラックスBGM -->
+    <div>
+      <div class="section-title">🎧 集中・リラックスBGM（タップで再生/停止）</div>
+      <div class="grid">
+        <div class="sound-card" id="card-rain" onclick="toggleAmbient('rain')">
+          <div class="sound-icon">🌧</div>
+          <div class="sound-name">静かな雨音</div>
+        </div>
+        <div class="sound-card" id="card-wave" onclick="toggleAmbient('wave')">
+          <div class="sound-icon">🌊</div>
+          <div class="sound-name">深海の波音</div>
+        </div>
+        <div class="sound-card" id="card-chord" onclick="toggleAmbient('chord')">
+          <div class="sound-icon">🎹</div>
+          <div class="sound-name">癒やし和音</div>
+        </div>
+        <div class="sound-card" id="card-fire" onclick="toggleAmbient('fire')">
+          <div class="sound-icon">🔥</div>
+          <div class="sound-name">焚き火の音</div>
+        </div>
+      </div>
     </div>
-  </div>
 
-  <div class="controls">
-    <button id="startCamBtn" class="btn-live">カメラ配信</button>
-    <button id="startScreenBtn" class="btn-sub">画面共有</button>
-    <button id="stopLiveBtn" class="btn-sub" style="display:none;">配信終了</button>
-    <div class="room-box">
-      <input type="text" id="targetIdInput" placeholder="視聴する配信IDを入力" />
-      <button id="joinBtn">視聴・接続</button>
+    <!-- 音量コントロール -->
+    <div class="card">
+      <div class="vol-row">
+        <span>🔈</span>
+        <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.5" oninput="setVolume(this.value)">
+        <span>🔊</span>
+      </div>
+      <button onclick="stopAll()">⏹ すべてのBGMを停止</button>
     </div>
-  </div>
 
-  <div id="chatArea" class="chat-area">
-    <div class="msg system">「yourmail」でログインしました。配信またはチャットを開始できます。</div>
-  </div>
+    <!-- 端末内の音楽ファイル再生 -->
+    <div class="card">
+      <div class="section-title" style="margin:0;">📂 自分の音楽ファイルを再生（MP3 / M4A / WAV）</div>
+      <button class="btn-pink" onclick="document.getElementById('audio-file').click()">＋ 曲を選んで再生する</button>
+      <input type="file" id="audio-file" accept="audio/*" style="display:none" onchange="playLocalAudio(this.files[0])">
+      <div id="track-title" style="font-size:13px; color:#f48fb1; text-align:center;">曲が選択されていません</div>
+      <audio id="local-player" controls></audio>
+    </div>
+  </main>
 
-  <form id="chatForm" class="chat-input-bar">
-    <input type="text" id="chatInput" placeholder="メッセージを入力..." autocomplete="off" required />
-    <button type="submit">送信</button>
-  </form>
+  <script>
+    let audioCtx = null;
+    let currentType = null;
+    let masterGain = null;
+    let activeNodes = [];
 
-  <!-- 分割したJavaScriptファイルを読み込み -->
-  <script src="app.js"></script>
+    function initAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = document.getElementById('vol-slider').value;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function setVolume(val) {
+      if (masterGain) masterGain.gain.value = val;
+      document.getElementById('local-player').volume = val;
+    }
+
+    function stopAll() {
+      activeNodes.forEach(n => { try { n.stop(); n.disconnect(); } catch(e) {} });
+      activeNodes = [];
+      document.querySelectorAll('.sound-card').forEach(c => c.classList.remove('playing'));
+      currentType = null;
+      document.getElementById('play-status').textContent = '停止中';
+    }
+
+    function toggleAmbient(type) {
+      if (currentType === type) {
+        stopAll();
+        return;
+      }
+      stopAll();
+      initAudioCtx();
+      currentType = type;
+      document.getElementById('card-' + type).classList.add('playing');
+
+      const names = { rain: '静かな雨音', wave: '深海の波音', chord: '癒やし和音', fire: '焚き火の音' };
+      document.getElementById('play-status').textContent = '再生中: ' + names[type];
+
+      if (type === 'rain' || type === 'wave' || type === 'fire') {
+        const bufferSize = audioCtx.sampleRate * 3;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          if (type === 'rain') {
+            data[i] = white * 0.25;
+          } else if (type === 'wave') {
+            lastOut = (lastOut + (0.02 * white)) / 1.02;
+            data[i] = lastOut * 2.5;
+          } else {
+            data[i] = (Math.random() > 0.992) ? (Math.random() * 1.4 - 0.7) : white * 0.05;
+          }
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = (type === 'rain') ? 1200 : (type === 'wave') ? 350 : 800;
+
+        noise.connect(filter);
+        filter.connect(masterGain);
+        noise.start();
+        activeNodes.push(noise);
+      } else if (type === 'chord') {
+        // 温かいローファイ和音（Fmaj7構成音）
+        [174.61, 220.00, 261.63, 329.63].forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          g.gain.value = 0.08;
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start();
+          activeNodes.push(osc);
+        });
+      }
+    }
+
+    function playLocalAudio(file) {
+      if (!file) return;
+      stopAll();
+      const player = document.getElementById('local-player');
+      player.src = URL.createObjectURL(file);
+      document.getElementById('track-title').textContent = '🎵 ' + file.name;
+      document.getElementById('play-status').textContent = '曲再生中';
+      player.play();
+    }
+  </script>
 </body>
 </html>
-const videoPlayer = document.getElementById('videoPlayer');
-const videoPlaceholder = document.getElementById('videoPlaceholder');
-const statusBadge = document.getElementById('statusBadge');
-const viewerCountEl = document.getElementById('viewerCount');
-const usernameInput = document.getElementById('usernameInput');
-const myPeerIdDisplay = document.getElementById('myPeerIdDisplay');
-const targetIdInput = document.getElementById('targetIdInput');
-const chatArea = document.getElementById('chatArea');
-const chatForm = document.getElementById('chatForm');
-const chatInput = document.getElementById('chatInput');
-
-const startCamBtn = document.getElementById('startCamBtn');
-const startScreenBtn = document.getElementById('startScreenBtn');
-const stopLiveBtn = document.getElementById('stopLiveBtn');
-const joinBtn = document.getElementById('joinBtn');
-
-let localStream = null;
-let isStreamer = false;
-let connections = [];
-let hostConnection = null;
-
-// yourmail用の固定プレフィックス付きIDを生成
-const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-const customId = `yourmail-${randomSuffix}`;
-const peer = new Peer(customId);
-
-peer.on('open', (id) => {
-  myPeerIdDisplay.textContent = `配信ID: ${id}`;
-  targetIdInput.value = id;
-});
-
-// チャットメッセージ描画
-function appendMessage(user, text, isMine = false, streamer = false) {
-  const div = document.createElement('div');
-  div.className = `msg ${isMine ? 'mine' : ''}`;
-  const tag = streamer ? `<span class="streamer-tag">配信者</span>` : '';
-  div.innerHTML = `<div class="msg-meta"><strong>${escapeHtml(user)}</strong>${tag}</div><div>${escapeHtml(text)}</div>`;
-  chatArea.appendChild(div);
-  chatArea.scrollTop = chatArea.scrollHeight;
-}
-
-function appendSystem(text) {
-  const div = document.createElement('div');
-  div.className = 'msg system';
-  div.textContent = text;
-  chatArea.appendChild(div);
-  chatArea.scrollTop = chatArea.scrollHeight;
-}
-
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-}
-
-// 配信開始処理
-async function startBroadcast(useScreen = false) {
-  if (usernameInput.value.trim() !== 'yourmail') {
-    alert('配信権限は「yourmail」アカウントのみに設定されています。アカウント名を yourmail にしてください。');
-    return;
-  }
-  try {
-    localStream = useScreen
-      ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
-      : await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-
-    videoPlayer.srcObject = localStream;
-    videoPlayer.muted = true;
-    videoPlaceholder.style.display = 'none';
-    isStreamer = true;
-
-    statusBadge.textContent = 'LIVE配信中';
-    statusBadge.classList.add('live');
-    startCamBtn.style.display = 'none';
-    startScreenBtn.style.display = 'none';
-    stopLiveBtn.style.display = 'inline-block';
-
-    appendSystem(`配信を開始しました！配信ID「${peer.id}」を共有してください。`);
-
-    localStream.getVideoTracks()[0].onended = stopBroadcast;
-  } catch (err) {
-    alert('カメラまたは画面の取得に失敗しました: ' + err.message);
-  }
-}
-
-function stopBroadcast() {
-  if (localStream) {
-    localStream.getTracks().forEach(track => track.stop());
-    localStream = null;
-  }
-  videoPlayer.srcObject = null;
-  videoPlaceholder.style.display = 'block';
-  isStreamer = false;
-
-  statusBadge.textContent = '待機中';
-  statusBadge.classList.remove('live');
-  startCamBtn.style.display = 'inline-block';
-  startScreenBtn.style.display = 'inline-block';
-  stopLiveBtn.style.display = 'none';
-  appendSystem('配信を終了しました。');
-}
-
-startCamBtn.addEventListener('click', () => startBroadcast(false));
-startScreenBtn.addEventListener('click', () => startBroadcast(true));
-stopLiveBtn.addEventListener('click', stopBroadcast);
-
-// 視聴者からの接続受付（配信者側）
-peer.on('connection', (conn) => {
-  connections.push(conn);
-  updateViewerCount();
-
-  conn.on('open', () => {
-    if (isStreamer && localStream) {
-      peer.call(conn.peer, localStream);
-    }
-  });
-
-  conn.on('data', (data) => {
-    appendMessage(data.user, data.text, false, data.isStreamer);
-    connections.forEach(c => {
-      if (c.peer !== conn.peer && c.open) c.send(data);
-    });
-  });
-
-  conn.on('close', () => {
-    connections = connections.filter(c => c.peer !== conn.peer);
-    updateViewerCount();
-  });
-});
-
-function updateViewerCount() {
-  viewerCountEl.textContent = `視聴者: ${connections.length}人`;
-}
-
-// 配信へ接続（視聴者側）
-joinBtn.addEventListener('click', () => {
-  const targetId = targetIdInput.value.trim();
-  if (!targetId || targetId === peer.id) {
-    appendSystem('別の端末・ブラウザから配信IDを入力して接続してください。');
-    return;
-  }
-  hostConnection = peer.connect(targetId);
-  hostConnection.on('open', () => {
-    statusBadge.textContent = '視聴中';
-    appendSystem(`${targetId} のルームに接続しました。`);
-  });
-  hostConnection.on('data', (data) => {
-    appendMessage(data.user, data.text, false, data.isStreamer);
-  });
-});
-
-// 映像受信（視聴者側）
-peer.on('call', (call) => {
-  call.answer();
-  call.on('stream', (remoteStream) => {
-    videoPlayer.srcObject = remoteStream;
-    videoPlayer.muted = false;
-    videoPlaceholder.style.display = 'none';
-  });
-});
-
-// チャット送信
-chatForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const text = chatInput.value.trim();
-  if (!text) return;
-
-  const user = usernameInput.value.trim() || 'ゲスト';
-  const payload = { user, text, isStreamer };
-
-  appendMessage(user, text, true, isStreamer);
-
-  if (isStreamer) {
-    connections.forEach(c => { if (c.open) c.send(payload); });
-  } else if (hostConnection && hostConnection.open) {
-    hostConnection.send(payload);
-  }
-
-  chatInput.value = '';
-});
